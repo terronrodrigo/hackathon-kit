@@ -1,0 +1,94 @@
+.team-filters {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 7px;
+  background: var(--wash);
+}
+.team-filters button {
+  min-height: 36px;
+  padding: 6px 8px;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.team-filters button:hover:enabled {
+  color: var(--ink);
+  background: white;
+  border-color: var(--line);
+}
+.team-filters button[aria-pressed="true"]:enabled {
+  color: var(--blue);
+  background: white;
+  border-color: currentColor;
+}
+.team-filters button:focus-visible {
+  outline-offset: 1px;
+}
+.team-filter-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.team-sr-only,
+.team-checkpoint-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (min-width: 801px) {
+  .team-grid.team-progress-row {
+    grid-template-columns: 1.45fr 1.35fr 1fr 1fr 1fr 18px;
+  }
+}
+@media (max-width: 800px) {
+  .team-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .team-filters button {
+    min-height: 44px;
+  }
+  .team-checkpoint-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .team-progress-row > .team-booking {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+@media (min-width: 661px) and (max-width: 800px) {
+  .team-grid.team-progress-row > :nth-child(2) {
+    grid-row: 2 / 4;
+  }
+  .team-grid.team-progress-row > svg {
+    grid-row: 1 / 4;
+  }
+}
+@media (max-width: 660px) {
+  .team-grid.team-progress-row > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+  .team-grid.team-progress-row > :nth-child(4) {
+    grid-column: 1;
+    grid-row: 4;
+    margin-top: 0;
+  }
+  .team-progress-row > .team-booking {
+    grid-column: 2 / -1;
+    grid-row: 4;
+  }
+}

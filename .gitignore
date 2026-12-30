@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.data/
+.env*
+*.db*
+*.sqlite*
+*.log
+.DS_Store
+*.pem
+*.key
+playwright-report/
+test-results/
+*.tsbuildinfo

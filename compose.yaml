@@ -1,0 +1,22 @@
+name: hackathon-kit
+x-runtime: &runtime
+  build: .
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  ports:
+    - "127.0.0.1:3000:3000"
+services:
+  demo:
+    <<: *runtime
+    command: ["node", "server/index.ts", "--demo"]
+  kit:
+    <<: *runtime
+    profiles: [persistent]
+    environment:
+      KIT_ORIGIN: ${KIT_ORIGIN:-http://localhost:3000}
+    volumes:
+      - kit_data:/app/.data
+volumes:
+  kit_data: {}

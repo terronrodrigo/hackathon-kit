@@ -1,0 +1,65 @@
+name: Verify and package
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - run: docker compose --profile persistent config --quiet
+      - run: docker compose up --build --wait --wait-timeout 90 demo
+      - name: Verify synthetic demo
+        run: |
+          curl -fsS http://localhost:3000/ | grep -q "Hackathon Kit"
+          curl -fsS http://localhost:3000/api/state | jq -e '.demo and (.data == null) and (.profiles | length > 0)'
+          curl -fsS http://localhost:3000/LICENSE.txt | cmp - LICENSE
+          curl -fsS http://localhost:3000/source.zip | cmp - dist/source.zip
+      - run: docker compose stop demo
+      - name: Verify persistent isolation
+        run: |
+          docker compose up --build --wait --wait-timeout 90 kit
+          curl -fsS http://localhost:3000/api/state | jq -e '(.demo == false) and (.profiles == []) and (.data == null)'
+          docker compose exec -T kit node server/bootstrap.ts "CI event" >/dev/null
+      - name: Verify clean restore in an isolated working directory
+        run: |
+          docker compose exec -T kit node scripts/snapshot.mjs backup .data/ci.sqlite
+          docker compose exec -T kit node -e "require('node:fs').mkdirSync('.data/recovery')"
+          docker compose exec -T -w /app/.data/recovery kit node /app/scripts/snapshot.mjs restore ../ci.sqlite
+          docker compose exec -T -w /app/.data/recovery kit node /app/server/reissue.ts "CI event" | grep -q Organizer
+      - name: Prepare private review package
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.repository.private
+        run: |
+          docker image save -o candidate.tar "$(docker compose images -q kit)"
+          sha256sum candidate.tar > candidate.sha256
+          npm sbom --sbom-format=cyclonedx > dependencies.cdx.json
+      - name: Retain for review only
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.repository.private
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: review-candidate
+          retention-days: 3
+          path: |
+            candidate.tar
+            candidate.sha256
+            dependencies.cdx.json
+            dist/source.zip
+            LICENSE
+      - if: always()
+        run: docker compose --profile persistent down -v
